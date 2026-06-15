@@ -1,20 +1,22 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Production System')</title>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>@yield('title', 'ProTrack Production System')</title>
     
-    <!-- Premium Google Fonts -->
+    <!-- Preconnect untuk performa font -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- DNS prefetch CDN -->
+    <link rel="dns-prefetch" href="https://unpkg.com">
+    <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
     
-    <!-- Boxicons for modern icons -->
-    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+    <!-- Boxicons — load non-blocking -->
+    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet' media='print' onload="this.media='all'">
+    <noscript><link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'></noscript>
     
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
     <!-- Custom Premium CSS -->
     <link href="/css/premium.css" rel="stylesheet">
     
@@ -51,11 +53,11 @@
             <a href="/laporan" class="{{ Request::is('laporan') ? 'active' : '' }}">
                 <i class='bx bx-file-blank'></i> Laporan
             </a>
+            <a href="/karyawan" class="{{ Request::is('karyawan') ? 'active' : '' }}">
+                <i class='bx bxs-id-card'></i> Kelola Karyawan
+            </a>
         </div>
 
-        <a href="#" class="logout">
-            <i class='bx bx-log-out-circle'></i> Logout
-        </a>
 
     </div>
 
@@ -80,10 +82,7 @@
                     <i class='bx bx-time-five'></i>
                     <span id="clock">00:00:00</span>
                 </div>
-                <div class="profile">
-                    <!-- Placeholder avatar from Unsplash -->
-                    <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?ixlib=rb-1.2.1&auto=format&fit=crop&w=150&q=80" alt="Avatar">
-                </div>
+
             </div>
 
         </div>
@@ -110,6 +109,9 @@
         updateClock();
     </script>
 
+    <!-- Chart.js defer — tidak blok render -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" defer></script>
+    
     @yield('scripts')
 </body>
 </html>

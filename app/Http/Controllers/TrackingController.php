@@ -45,11 +45,54 @@ class TrackingController extends Controller
     }
 
     // ===============================
-    // AMBIL SEMUA DATA
+    // AMBIL SEMUA DATA (dengan filter)
     // ===============================
-    public function index()
+    public function index(Request $request)
     {
-        return Tracking::latest()->get();
+        $query = Tracking::query();
+
+        // Filter tanggal
+        if ($request->date) {
+            $query->whereDate(\Illuminate\Support\Facades\DB::raw("CONVERT_TZ(created_at, '+00:00', '+07:00')"), $request->date);
+        } else {
+            // Default: hari ini WIB
+            $query->whereDate(\Illuminate\Support\Facades\DB::raw("CONVERT_TZ(created_at, '+00:00', '+07:00')"), Carbon::today('Asia/Jakarta')->toDateString());
+        }
+
+        // Filter shift
+        if ($request->shift) {
+            $shiftHours = match($request->shift) {
+                'pagi'  => [6, 7, 8, 9, 10, 11, 12, 13, 14],
+                'siang' => [15, 16, 17, 18, 19, 20, 21, 22],
+                'malam' => [23, 0, 1, 2, 3, 4, 5],
+                default => []
+            };
+            if ($shiftHours) {
+                $query->whereIn(\Illuminate\Support\Facades\DB::raw("HOUR(CONVERT_TZ(created_at, '+00:00', '+07:00'))"), $shiftHours);
+            }
+        }
+
+        // Filter kode_part
+        if ($request->part) {
+            $query->where('kode_part', 'LIKE', '%' . $request->part . '%');
+        }
+
+        return $query->orderBy('created_at', 'desc')
+            ->get()
+            ->map(function ($q) {
+                $wib = Carbon::parse($q->created_at)->setTimezone('Asia/Jakarta');
+                return [
+                    'id'          => $q->id,
+                    'kode_produk' => $q->kode_produk,
+                    'kode_part'   => $q->kode_part ?? '-',
+                    'station'     => $q->station,
+                    'status'      => $q->status,
+                    'berat'       => $q->berat,
+                    'keterangan'  => $q->keterangan,
+                    'time'        => $wib->format('H:i'),
+                    'created_at'  => $wib->format('Y-m-d H:i:s'),
+                ];
+            });
     }
 
     // ===============================
@@ -59,7 +102,21 @@ class TrackingController extends Controller
     {
         return Tracking::where('kode_produk', $kode)
             ->orderBy('created_at', 'asc')
-            ->get();
+            ->get()
+            ->map(function ($q) {
+                $wib = Carbon::parse($q->created_at)->setTimezone('Asia/Jakarta');
+                return [
+                    'id'          => $q->id,
+                    'kode_produk' => $q->kode_produk,
+                    'kode_part'   => $q->kode_part ?? '-',
+                    'station'     => $q->station,
+                    'status'      => $q->status,
+                    'berat'       => $q->berat,
+                    'keterangan'  => $q->keterangan,
+                    'time'        => $wib->format('H:i'),
+                    'created_at'  => $wib->format('Y-m-d H:i:s'),
+                ];
+            });
     }
 
     // ===============================
@@ -127,22 +184,8 @@ class TrackingController extends Controller
     // ===============================
     public function targetShift()
     {
-        $data = Tracking::whereDate('created_at', Carbon::today('Asia/Jakarta'))
-            ->where('status', 'finish')
-            ->get();
-
-        $result = [
-            'pagi' => 0,
-            'siang' => 0,
-            'malam' => 0
-        ];
-
-        foreach ($data as $d) {
-            $shift = $this->getShift($d->created_at);
-            $result[$shift]++;
-        }
-
-        return response()->json($result);
+        $tanggal = Carbon::now('Asia/Jakarta')->toDateString();
+        return $this->targetByDate($tanggal);
     }
 
     // ===============================
@@ -150,7 +193,11 @@ class TrackingController extends Controller
     // ===============================
     public function targetByDate($tanggal)
     {
-        $data = Tracking::whereDate('created_at', $tanggal)
+        // Shift produksi dimulai jam 06:00 hari ini sampai 05:59:59 besok
+        $start = Carbon::parse($tanggal . ' 06:00:00', 'Asia/Jakarta')->timezone('UTC');
+        $end = Carbon::parse($tanggal, 'Asia/Jakarta')->addDay()->setTime(5, 59, 59)->timezone('UTC');
+
+        $data = Tracking::whereBetween('created_at', [$start, $end])
             ->where('status', 'finish')
             ->get();
 

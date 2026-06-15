@@ -9,6 +9,8 @@ class Tracking extends Model
     protected $fillable = [
         'kode_produk',
         'station',
-        'status'
+        'status',
+        'berat',
+        'keterangan'
     ];
 }

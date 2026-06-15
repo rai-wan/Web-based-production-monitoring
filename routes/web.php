@@ -39,6 +39,17 @@ Route::get('/test', function () {
     return view('test');
 });
 
+Route::get('/migrate-db', function () {
+    \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
+    return "Migrasi berhasil: " . \Illuminate\Support\Facades\Artisan::output();
+});
+
+
+use App\Http\Controllers\KaryawanController;
+
+Route::get('/karyawan', [KaryawanController::class, 'index']);
+Route::post('/karyawan', [KaryawanController::class, 'store']);
+Route::delete('/karyawan/{id}', [KaryawanController::class, 'destroy']);
 
 // ===============================
 // API LOCAL (UNTUK FRONTEND)
@@ -51,11 +62,11 @@ Route::post('/tracking-api', [TrackingController::class, 'store']);
 // ===============================
 // DUMMY LAMA (BIARKAN UNTUK TEST)
 // ===============================
-Route::get('/dummy/{kode}/{station}', function($kode,$station){
+Route::get('/dummy/{kode}/{station}', function ($kode, $station) {
     Tracking::create([
-        'kode_produk'=>$kode,
-        'station'=>$station,
-        'status'=>'process'
+        'kode_produk' => $kode,
+        'station' => $station,
+        'status' => 'process'
     ]);
     return "ok";
 });
@@ -64,23 +75,23 @@ Route::get('/dummy/{kode}/{station}', function($kode,$station){
 // ===============================
 // INPUT UTAMA (UNTUK IOT / RASPBERRY)
 // ===============================
-Route::get('/input/{kode}/{station}/{status}', function($kode,$station,$status){
+Route::get('/input/{kode}/{station}/{status}', function ($kode, $station, $status) {
 
     // SIMPAN DATA UTAMA
     Tracking::create([
-        'kode_produk'=>$kode,
-        'station'=>$station,
-        'status'=>$status
+        'kode_produk' => $kode,
+        'station' => $station,
+        'status' => $status
     ]);
 
     // ===============================
     // AUTO FINISH JIKA PACKING
     // ===============================
-    if($station == 'packing' && $status == 'process'){
+    if ($station == 'packing' && $status == 'process') {
         Tracking::create([
-            'kode_produk'=>$kode,
-            'station'=>'finish',
-            'status'=>'finish'
+            'kode_produk' => $kode,
+            'station' => 'finish',
+            'status' => 'finish'
         ]);
     }
 

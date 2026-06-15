@@ -33,10 +33,14 @@ Route::get('/dashboard/downtime', [DashboardController::class, 'downtimeTotal'])
 Route::get('/dashboard/chart', [DashboardController::class, 'chartData']);
 Route::get('/dashboard/machine-status', [DashboardController::class, 'machineStatus']);
 Route::get('/dashboard/recent-activity', [DashboardController::class, 'recentActivity']);
+Route::get('/dashboard/summary', [DashboardController::class, 'summary']); // ← endpoint baru: 1 roundtrip
+Route::get('/dashboard/today-output', [DashboardController::class, 'totalOutputToday']);
+Route::get('/dashboard/today-reject', [DashboardController::class, 'totalRejectToday']);
 
 // ===============================
 // OPERATOR ENDPOINT (STATION)
 // ===============================
+Route::post('/operator/cek-id', [OperatorController::class, 'cekId']);
 Route::post('/operator/insert', [OperatorController::class, 'insert']);
 Route::post('/operator/timbang', [OperatorController::class, 'timbang']);
 Route::post('/operator/packing', [OperatorController::class, 'packing']);
