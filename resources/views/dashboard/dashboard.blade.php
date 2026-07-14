@@ -98,23 +98,23 @@
 <!-- KPI CARDS -->
 <div class="kpi-row">
     <div class="kpi-mini">
-        <div class="kpi-label">📦 Output Hari Ini</div>
+        <div class="kpi-label">Output Hari Ini</div>
         <div class="kpi-val" id="kpiOutput">—</div>
         <div class="kpi-sub" id="kpiOutputSub">dari target <span id="kpiTarget">—</span></div>
         <div class="kpi-progress"><div class="kpi-progress-bar" id="kpiBar" style="width:0%"></div></div>
     </div>
     <div class="kpi-mini">
-        <div class="kpi-label">❌ Reject Hari Ini</div>
+        <div class="kpi-label">Reject Hari Ini</div>
         <div class="kpi-val" id="kpiReject" style="color:#ef4444;">—</div>
         <div class="kpi-sub">unit gagal quality</div>
     </div>
     <div class="kpi-mini">
-        <div class="kpi-label">⏱️ Downtime Hari Ini</div>
+        <div class="kpi-label">Downtime Hari Ini</div>
         <div class="kpi-val" id="kpiDowntime" style="color:#f59e0b;">—</div>
         <div class="kpi-sub">menit hilang</div>
     </div>
     <div class="kpi-mini">
-        <div class="kpi-label">🔄 On Progress</div>
+        <div class="kpi-label">On Progress</div>
         <div class="kpi-val" id="kpiProgress" style="color:#0ea5e9;">—</div>
         <div class="kpi-sub">unit sedang diproses</div>
     </div>
@@ -246,7 +246,7 @@ function loadSummary() {
 
             // Update shift badge
             const badge = document.getElementById('shiftBadge');
-            const shiftLabel = { pagi: '🌅 Shift Pagi', siang: '☀️ Shift Siang', malam: '🌙 Shift Malam' };
+            const shiftLabel = { pagi: 'Shift Pagi', siang: 'Shift Siang', malam: 'Shift Malam' };
             badge.textContent  = shiftLabel[d.shift] || d.shift;
             badge.className    = 'shift-badge ' + d.shift;
 
@@ -313,7 +313,7 @@ function loadMachineStatus() {
                 </div>`;
             });
             document.getElementById('machineStatusContainer').innerHTML = html || '<div style="color:var(--text-muted); padding:20px; font-size:14px;">Belum ada data</div>';
-            document.getElementById('sub-finish').textContent = '✅ Selesai';
+            document.getElementById('sub-finish').textContent = 'Selesai';
         })
         .catch(() => {});
 }

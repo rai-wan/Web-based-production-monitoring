@@ -56,6 +56,9 @@
             <a href="/karyawan" class="{{ Request::is('karyawan') ? 'active' : '' }}">
                 <i class='bx bxs-id-card'></i> Kelola Karyawan
             </a>
+            <a href="/logout" style="color: #ef4444; border-top: 1px solid rgba(163,174,208,0.15); margin-top: 15px; padding-top: 15px;">
+                <i class='bx bx-log-out'></i> Logout
+            </a>
         </div>
 
 
@@ -73,7 +76,7 @@
                 </div>
                 <div class="page-title">
                     <h2>@yield('title')</h2>
-                    <p>Good morning, Ikhwan!</p>
+                    <p>Halo, {{ Auth::user()->name ?? 'Administrator' }}!</p>
                 </div>
             </div>
 
@@ -109,8 +112,8 @@
         updateClock();
     </script>
 
-    <!-- Chart.js defer — tidak blok render -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" defer></script>
+    <!-- Chart.js lokal — tidak membutuhkan internet -->
+    <script src="/js/chart.umd.min.js" defer></script>
     
     @yield('scripts')
 </body>
