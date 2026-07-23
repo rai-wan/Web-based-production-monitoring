@@ -118,6 +118,41 @@
         <div class="kpi-val" id="kpiProgress" style="color:#0ea5e9;">—</div>
         <div class="kpi-sub">unit sedang diproses</div>
     </div>
+<!-- OEE (OVERALL EQUIPMENT EFFECTIVENESS) PANEL -->
+<div class="panel" style="margin-bottom: 25px; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: white; border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 20px 24px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <i class='bx bx-tachometer' style="font-size: 24px; color: #38bdf8;"></i>
+            <h3 style="margin: 0; color: white; font-size: 16px;">Overall Equipment Effectiveness (OEE)</h3>
+        </div>
+        <span style="font-size: 11px; background: rgba(56, 189, 248, 0.15); color: #38bdf8; padding: 4px 10px; border-radius: 20px; font-weight: 700;">Standar Manufaktur</span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr; gap: 20px; align-items: center;">
+        <div style="background: rgba(255,255,255,0.05); padding: 14px 18px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); text-align: center;">
+            <div style="font-size: 11px; color: #94a3b8; text-transform: uppercase; font-weight: 700;">Skor OEE Keseluruhan</div>
+            <div id="oeeScore" style="font-size: 32px; font-weight: 900; color: #38bdf8; margin: 4px 0;">—%</div>
+            <div id="oeeStatusBadge" style="font-size: 11px; font-weight: 700; color: #4ade80;">Memuat status...</div>
+        </div>
+
+        <div style="background: rgba(255,255,255,0.03); padding: 12px 16px; border-radius: 10px;">
+            <div style="font-size: 11px; color: #94a3b8;">Availability (Ketersediaan)</div>
+            <div id="oeeAvailability" style="font-size: 20px; font-weight: 800; color: #facc15;">—%</div>
+            <div style="font-size: 10px; color: #64748b; margin-top: 2px;">Uptime Operasional Mesin</div>
+        </div>
+
+        <div style="background: rgba(255,255,255,0.03); padding: 12px 16px; border-radius: 10px;">
+            <div style="font-size: 11px; color: #94a3b8;">Performance (Kinerja)</div>
+            <div id="oeePerformance" style="font-size: 20px; font-weight: 800; color: #38bdf8;">—%</div>
+            <div style="font-size: 10px; color: #64748b; margin-top: 2px;">Kecepatan vs Target</div>
+        </div>
+
+        <div style="background: rgba(255,255,255,0.03); padding: 12px 16px; border-radius: 10px;">
+            <div style="font-size: 11px; color: #94a3b8;">Quality (Kualitas Produk)</div>
+            <div id="oeeQuality" style="font-size: 20px; font-weight: 800; color: #4ade80;">—%</div>
+            <div style="font-size: 10px; color: #64748b; margin-top: 2px;">Rasio Pass vs Reject</div>
+        </div>
+    </div>
 </div>
 
 <!-- PRODUCTION FLOW -->
@@ -243,6 +278,26 @@ function loadSummary() {
             document.getElementById('kpiOutputSub').innerHTML   = `dari target <span id="kpiTarget">${d.target}</span>`;
             document.getElementById('kpiBar').style.width       = d.pct + '%';
             document.getElementById('jamNow').textContent       = 'Jam ' + d.jam_now + ' WIB';
+
+            // Update OEE Metrics
+            if (d.oee_score !== undefined) {
+                document.getElementById('oeeScore').textContent = d.oee_score + '%';
+                document.getElementById('oeeAvailability').textContent = d.availability + '%';
+                document.getElementById('oeePerformance').textContent = d.performance + '%';
+                document.getElementById('oeeQuality').textContent = d.quality + '%';
+
+                const statusEl = document.getElementById('oeeStatusBadge');
+                if (d.oee_score >= 85) {
+                    statusEl.textContent = '🌟 World Class (Efektif)';
+                    statusEl.style.color = '#4ade80';
+                } else if (d.oee_score >= 65) {
+                    statusEl.textContent = '⚡ Baik / Akseptabel';
+                    statusEl.style.color = '#38bdf8';
+                } else {
+                    statusEl.textContent = '⚠️ Perlu Perbaikan';
+                    statusEl.style.color = '#f87171';
+                }
+            }
 
             // Update shift badge
             const badge = document.getElementById('shiftBadge');

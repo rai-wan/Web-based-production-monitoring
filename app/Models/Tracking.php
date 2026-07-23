@@ -11,6 +11,9 @@ class Tracking extends Model
         'station',
         'status',
         'berat',
-        'keterangan'
+        'keterangan',
+        'foto',
+        'defect_type',
+        'confidence'
     ];
 }

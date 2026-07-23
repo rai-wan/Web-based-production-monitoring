@@ -34,10 +34,6 @@ Route::middleware(['auth'])->group(function () {
         return view('produksi');
     });
 
-    Route::get('/target', function () {
-        return view('target');
-    });
-
     Route::get('/downtime', function () {
         return view('downtime');
     });

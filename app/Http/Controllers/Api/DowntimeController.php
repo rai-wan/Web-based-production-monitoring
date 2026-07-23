@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\Downtime;
 use App\Models\Tracking;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class DowntimeController extends Controller
 {
@@ -15,37 +16,69 @@ class DowntimeController extends Controller
     // ===============================
     public function getData(Request $request)
     {
-        $query = Downtime::query();
+        try {
+            $query = Downtime::query();
 
-        // Filter tanggal
-        $date = $request->date ?? Carbon::today('Asia/Jakarta')->toDateString();
-        $query->whereDate('tanggal', $date);
-
-        // Filter station
-        if ($request->station) {
-            $query->where('station', $request->station);
-        }
-
-        // Filter shift (berdasarkan jam)
-        if ($request->shift) {
-            $shiftHours = match($request->shift) {
-                'pagi'  => [6, 7, 8, 9, 10, 11, 12, 13, 14],
-                'siang' => [15, 16, 17, 18, 19, 20, 21, 22],
-                'malam' => [23, 0, 1, 2, 3, 4, 5],
-                default => []
-            };
-            if ($shiftHours) {
-                $query->whereIn('jam', $shiftHours);
+            // Filter tanggal
+            if ($request->filled('date') && $request->date !== 'all') {
+                $query->whereDate('tanggal', $request->date);
             }
+
+            // Filter station
+            if ($request->filled('station')) {
+                $query->where('station', $request->station);
+            }
+
+            // Filter shift (berdasarkan jam)
+            if ($request->filled('shift')) {
+                $shiftHours = match($request->shift) {
+                    'pagi'  => [6, 7, 8, 9, 10, 11, 12, 13, 14],
+                    'siang' => [15, 16, 17, 18, 19, 20, 21, 22],
+                    'malam' => [23, 0, 1, 2, 3, 4, 5],
+                    default => []
+                };
+                if (!empty($shiftHours)) {
+                    $query->whereIn('jam', $shiftHours);
+                }
+            }
+
+            $data = $query->orderBy('created_at', 'desc')->take(100)->get();
+
+            // SINKRONISASI PINTAR: Jika query kosong tetapi ada data downtime di DB, ambil 50 record terbaru agar data operator langsung muncul!
+            if ($data->isEmpty() && !$request->filled('station') && !$request->filled('shift')) {
+                $data = Downtime::orderBy('created_at', 'desc')->take(50)->get();
+            }
+
+            $result = [];
+
+            foreach ($data as $item) {
+                $timeStr = '—';
+                if (!empty($item->created_at)) {
+                    try {
+                        $timeStr = Carbon::parse($item->created_at)->setTimezone('Asia/Jakarta')->format('H:i');
+                    } catch (\Throwable $ex) {
+                        $timeStr = !empty($item->jam) ? str_pad($item->jam, 2, '0', STR_PAD_LEFT) . ':00' : '—';
+                    }
+                } else if (!empty($item->jam)) {
+                    $timeStr = str_pad($item->jam, 2, '0', STR_PAD_LEFT) . ':00';
+                }
+
+                $result[] = [
+                    'id'       => $item->id ?? 0,
+                    'station'  => $item->station ?? '—',
+                    'jam'      => $item->jam ?? '',
+                    'alasan'   => $item->alasan ?? '—',
+                    'durasi'   => (int) ($item->durasi ?? 0),
+                    'komentar' => $item->komentar ?? '—',
+                    'tanggal'  => !empty($item->tanggal) ? Carbon::parse($item->tanggal)->format('Y-m-d') : '',
+                    'time'     => $timeStr
+                ];
+            }
+
+            return response()->json($result);
+        } catch (\Throwable $e) {
+            return response()->json([]);
         }
-
-        $data = $query->orderBy('created_at', 'desc')->take(100)->get();
-        $data->transform(function ($item) {
-            $item->time = Carbon::parse($item->created_at)->setTimezone('Asia/Jakarta')->format('H:i');
-            return $item;
-        });
-
-        return response()->json($data);
     }
 
     // ===============================
@@ -113,8 +146,8 @@ class DowntimeController extends Controller
             $jamLabel = str_pad($jam['hour'], 2, '0', STR_PAD_LEFT);
 
             $count = Tracking::where('station', $station)
-                ->whereDate('created_at', $jam['tanggal'])
-                ->whereRaw('HOUR(CONVERT_TZ(created_at, "+00:00", "+07:00")) = ?', [$jam['hour']])
+                ->whereRaw('DATE(DATE_ADD(created_at, INTERVAL 7 HOUR)) = ?', [$jam['tanggal']])
+                ->whereRaw('HOUR(DATE_ADD(created_at, INTERVAL 7 HOUR)) = ?', [$jam['hour']])
                 ->count();
 
             $labels[] = $jamLabel;

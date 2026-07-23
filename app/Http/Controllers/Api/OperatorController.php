@@ -38,6 +38,10 @@ class OperatorController extends Controller
     {
         $kodeProduk = $request->kode_produk;
         $kodePart   = $request->kode_part;
+        $status     = $request->status ?? 'process'; // 'process' (pass) / 'reject'
+        $defectType = $request->defect_type ?? 'ok';
+        $confidence = $request->confidence;
+        $foto       = $request->foto;
 
         // VALIDASI
         if(!$kodeProduk || !$kodePart){
@@ -46,15 +50,23 @@ class OperatorController extends Controller
             ], 400);
         }
 
+        $keterangan = $status === 'reject' 
+            ? 'Reject / Defect: ' . strtoupper($defectType) . ' (Conf: ' . ($confidence ?? 0) . '%)'
+            : 'Pass / OK (Conf: ' . ($confidence ?? 100) . '%)';
+
         $data = Tracking::create([
             'kode_produk' => $kodeProduk,
             'kode_part'   => $kodePart,
             'station'     => 'insert',
-            'status'      => 'process'
+            'status'      => $status,
+            'keterangan'  => $keterangan,
+            'foto'        => $foto,
+            'defect_type' => $defectType,
+            'confidence'  => $confidence
         ]);
 
         return response()->json([
-            'message' => 'Insert pasangan berhasil',
+            'message' => $status === 'reject' ? 'Pencatatan reject berhasil' : 'Insert pasangan berhasil',
             'data' => $data
         ]);
     }

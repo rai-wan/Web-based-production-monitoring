@@ -158,14 +158,21 @@ function loadDowntime() {
 
     let url = '/api/downtime/data';
     const params = [];
-    if (date)    params.push('date='    + date);
-    if (shift)   params.push('shift='   + shift);
-    if (station) params.push('station=' + station);
+    if (date)    params.push('date='    + encodeURIComponent(date));
+    if (shift)   params.push('shift='   + encodeURIComponent(shift));
+    if (station) params.push('station=' + encodeURIComponent(station));
     if (params.length) url += '?' + params.join('&');
 
     fetch(url)
-        .then(res => res.json())
+        .then(res => {
+            if (!res.ok) throw new Error("HTTP error " + res.status);
+            return res.json();
+        })
         .then(data => {
+            if (!Array.isArray(data)) {
+                console.warn("Data received is not an array:", data);
+                data = [];
+            }
             updateSummary(data);
 
             let html = '';
@@ -174,26 +181,28 @@ function loadDowntime() {
                     <i class='bx bx-check-circle' style="font-size:24px; color:#22c55e; display:block; margin-bottom:8px;"></i>
                     Tidak ada downtime untuk periode ini
                 </td></tr>`;
-            }
-            data.forEach(item => {
-                const jamStr = item.time || item.jam || '—';
-                let badgeClass = 'badge-error';
-                if (item.alasan === 'Istirahat / Sholat' || item.alasan === 'QC Check') badgeClass = 'badge-running';
-                else if (item.alasan === 'Ganti Model' || item.alasan === 'Kekurangan Material') badgeClass = 'badge-warning';
+            } else {
+                data.forEach(item => {
+                    const jamStr = item.time || item.jam || '—';
+                    let badgeClass = 'badge-error';
+                    if (item.alasan === 'Istirahat / Sholat' || item.alasan === 'QC Check') badgeClass = 'badge-running';
+                    else if (item.alasan === 'Ganti Model' || item.alasan === 'Kekurangan Material') badgeClass = 'badge-warning';
 
-                html += `
-                    <tr>
-                        <td><i class='bx bx-time-five' style="color:var(--text-muted); margin-right:4px;"></i>${jamStr}</td>
-                        <td style="font-weight:700; text-transform:capitalize;">${item.station}</td>
-                        <td><span class="badge ${badgeClass}">${item.alasan}</span></td>
-                        <td><span style="font-weight:800; color:#ef4444;">${item.durasi}</span> <span style="color:var(--text-muted);">mnt</span></td>
-                        <td>${getShiftLabel(jamStr)}</td>
-                        <td style="font-size:13px; color:var(--text-muted);">${item.komentar || '—'}</td>
-                    </tr>`;
-            });
+                    html += `
+                        <tr>
+                            <td><i class='bx bx-time-five' style="color:var(--text-muted); margin-right:4px;"></i>${jamStr}</td>
+                            <td style="font-weight:700; text-transform:capitalize;">${item.station || '—'}</td>
+                            <td><span class="badge ${badgeClass}">${item.alasan || '—'}</span></td>
+                            <td><span style="font-weight:800; color:#ef4444;">${item.durasi || 0}</span> <span style="color:var(--text-muted);">mnt</span></td>
+                            <td>${getShiftLabel(jamStr)}</td>
+                            <td style="font-size:13px; color:var(--text-muted);">${item.komentar || '—'}</td>
+                        </tr>`;
+                });
+            }
             document.getElementById('dataBody').innerHTML = html;
         })
-        .catch(() => {
+        .catch(err => {
+            console.error("Downtime load error:", err);
             document.getElementById('dataBody').innerHTML = `<tr><td colspan="6" style="text-align:center; color:#ef4444;">Gagal memuat data</td></tr>`;
         });
 }
@@ -277,15 +286,23 @@ function showAlert(msg, type) {
     setTimeout(() => { el.style.display = 'none'; }, 3000);
 }
 
+function getTodayLocalString() {
+    const d = new Date();
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
 function resetFilter() {
-    document.getElementById('filterDate').valueAsDate = new Date();
+    document.getElementById('filterDate').value = getTodayLocalString();
     document.getElementById('filterShift').value = '';
     document.getElementById('filterStation').value = '';
     loadDowntime();
 }
 
 // INIT
-document.getElementById('filterDate').valueAsDate = new Date();
+document.getElementById('filterDate').value = getTodayLocalString();
 loadDowntime();
 setInterval(loadDowntime, 15000);
 </script>

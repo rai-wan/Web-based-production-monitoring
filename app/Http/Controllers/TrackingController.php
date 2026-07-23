@@ -23,7 +23,12 @@ class TrackingController extends Controller
         $data = Tracking::create([
             'kode_produk' => $request->kode,
             'station' => $request->station,
-            'status' => $request->status
+            'status' => $request->status,
+            'berat' => $request->berat,
+            'keterangan' => $request->keterangan,
+            'foto' => $request->foto,
+            'defect_type' => $request->defect_type,
+            'confidence' => $request->confidence,
         ]);
 
         // ===============================
@@ -53,10 +58,10 @@ class TrackingController extends Controller
 
         // Filter tanggal
         if ($request->date) {
-            $query->whereDate(\Illuminate\Support\Facades\DB::raw("CONVERT_TZ(created_at, '+00:00', '+07:00')"), $request->date);
+            $query->whereDate(\Illuminate\Support\Facades\DB::raw("DATE_ADD(created_at, INTERVAL 7 HOUR)"), $request->date);
         } else {
             // Default: hari ini WIB
-            $query->whereDate(\Illuminate\Support\Facades\DB::raw("CONVERT_TZ(created_at, '+00:00', '+07:00')"), Carbon::today('Asia/Jakarta')->toDateString());
+            $query->whereDate(\Illuminate\Support\Facades\DB::raw("DATE_ADD(created_at, INTERVAL 7 HOUR)"), Carbon::today('Asia/Jakarta')->toDateString());
         }
 
         // Filter shift
@@ -68,7 +73,7 @@ class TrackingController extends Controller
                 default => []
             };
             if ($shiftHours) {
-                $query->whereIn(\Illuminate\Support\Facades\DB::raw("HOUR(CONVERT_TZ(created_at, '+00:00', '+07:00'))"), $shiftHours);
+                $query->whereIn(\Illuminate\Support\Facades\DB::raw("HOUR(DATE_ADD(created_at, INTERVAL 7 HOUR))"), $shiftHours);
             }
         }
 
@@ -89,6 +94,9 @@ class TrackingController extends Controller
                     'status'      => $q->status,
                     'berat'       => $q->berat,
                     'keterangan'  => $q->keterangan,
+                    'foto'        => $q->foto,
+                    'defect_type' => $q->defect_type,
+                    'confidence'  => $q->confidence,
                     'time'        => $wib->format('H:i'),
                     'created_at'  => $wib->format('Y-m-d H:i:s'),
                 ];
@@ -113,6 +121,9 @@ class TrackingController extends Controller
                     'status'      => $q->status,
                     'berat'       => $q->berat,
                     'keterangan'  => $q->keterangan,
+                    'foto'        => $q->foto,
+                    'defect_type' => $q->defect_type,
+                    'confidence'  => $q->confidence,
                     'time'        => $wib->format('H:i'),
                     'created_at'  => $wib->format('Y-m-d H:i:s'),
                 ];

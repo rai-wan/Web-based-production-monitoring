@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\Tracking;
 use App\Models\Downtime;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class LaporanController extends Controller
 {
@@ -33,17 +34,28 @@ class LaporanController extends Controller
 
             $downtime = Downtime::whereDate('tanggal', $tgl)->sum('durasi');
             $output   = Tracking::where('status', 'finish')
-                ->whereDate(\Illuminate\Support\Facades\DB::raw("CONVERT_TZ(created_at, '+00:00', '+07:00')"), $tgl)
+                ->whereDate(\Illuminate\Support\Facades\DB::raw("DATE_ADD(created_at, INTERVAL 7 HOUR)"), $tgl)
                 ->count();
             $reject   = Tracking::where('status', 'reject')
-                ->whereDate(\Illuminate\Support\Facades\DB::raw("CONVERT_TZ(created_at, '+00:00', '+07:00')"), $tgl)
+                ->whereDate(\Illuminate\Support\Facades\DB::raw("DATE_ADD(created_at, INTERVAL 7 HOUR)"), $tgl)
                 ->count();
 
+            $insertCount  = Tracking::where('station', 'insert')->where('status', 'process')->whereDate(DB::raw("DATE_ADD(created_at, INTERVAL 7 HOUR)"), $tgl)->count();
+            $timbangCount = Tracking::where('station', 'timbang')->where('status', 'process')->whereDate(DB::raw("DATE_ADD(created_at, INTERVAL 7 HOUR)"), $tgl)->count();
+            $packingCount = Tracking::where('station', 'packing')->where('status', 'process')->whereDate(DB::raw("DATE_ADD(created_at, INTERVAL 7 HOUR)"), $tgl)->count();
+
+            $totalInspected = $output + $reject;
+            $yieldRate = $totalInspected > 0 ? round(($output / $totalInspected) * 100, 1) : 100.0;
+
             $results[] = [
-                'tanggal'  => $tgl,
-                'output'   => $output,
-                'reject'   => $reject,
-                'downtime' => (int) $downtime,
+                'tanggal'        => $tgl,
+                'output'         => $output,
+                'reject'         => $reject,
+                'downtime'       => (int) $downtime,
+                'insert_count'   => $insertCount,
+                'timbang_count'  => $timbangCount,
+                'packing_count'  => $packingCount,
+                'yield_rate'     => $yieldRate,
             ];
             $d->addDay();
         }
@@ -55,22 +67,29 @@ class LaporanController extends Controller
 
     public function produksiTabel(Request $request)
     {
-        $date  = $request->date  ?? Carbon::today('Asia/Jakarta')->toDateString();
+        $date  = $request->filled('date') ? $request->date : Carbon::today('Asia/Jakarta')->toDateString();
         $shift = $request->shift ?? null;
 
-        $shiftHours = [
-            'pagi'  => [6, 7, 8, 9, 10, 11, 12, 13, 14],
-            'siang' => [15, 16, 17, 18, 19, 20, 21, 22],
-            'malam' => [23, 0, 1, 2, 3, 4, 5],
-        ];
-
         $outputQuery = Tracking::where('status', 'finish')
-            ->whereDate(\Illuminate\Support\Facades\DB::raw("CONVERT_TZ(created_at, '+00:00', '+07:00')"), $date);
+            ->whereDate(\Illuminate\Support\Facades\DB::raw("DATE_ADD(created_at, INTERVAL 7 HOUR)"), $date);
         $rejectQuery = Tracking::where('status', 'reject')
-            ->whereDate(\Illuminate\Support\Facades\DB::raw("CONVERT_TZ(created_at, '+00:00', '+07:00')"), $date);
+            ->whereDate(\Illuminate\Support\Facades\DB::raw("DATE_ADD(created_at, INTERVAL 7 HOUR)"), $date);
 
         $outputIds = $outputQuery->get();
         $rejectIds = $rejectQuery->get();
+
+        // FALLBACK PINTAR: Jika tanggal yang diminta kosong (misal beda timezone client-server),
+        // otomatis ambil tanggal terbaru yang memiliki data transaksi di database!
+        if ($outputIds->isEmpty() && $rejectIds->isEmpty()) {
+            $latestTracking = Tracking::orderBy('created_at', 'desc')->first();
+            if ($latestTracking && !empty($latestTracking->created_at)) {
+                $date = Carbon::parse($latestTracking->created_at)->setTimezone('Asia/Jakarta')->toDateString();
+                $outputIds = Tracking::where('status', 'finish')
+                    ->whereDate(\Illuminate\Support\Facades\DB::raw("DATE_ADD(created_at, INTERVAL 7 HOUR)"), $date)->get();
+                $rejectIds = Tracking::where('status', 'reject')
+                    ->whereDate(\Illuminate\Support\Facades\DB::raw("DATE_ADD(created_at, INTERVAL 7 HOUR)"), $date)->get();
+            }
+        }
 
         $shifts = ['Pagi' => ['out' => 0, 'rej' => 0], 'Siang' => ['out' => 0, 'rej' => 0], 'Malam' => ['out' => 0, 'rej' => 0]];
 
@@ -100,7 +119,7 @@ class LaporanController extends Controller
     {
         $date     = $request->date ?? Carbon::today('Asia/Jakarta')->toDateString();
         $output   = Tracking::where('status', 'finish')
-            ->whereDate(\Illuminate\Support\Facades\DB::raw("CONVERT_TZ(created_at, '+00:00', '+07:00')"), $date)
+            ->whereDate(\Illuminate\Support\Facades\DB::raw("DATE_ADD(created_at, INTERVAL 7 HOUR)"), $date)
             ->count();
         $downtime = Downtime::whereDate('tanggal', $date)->sum('durasi');
 

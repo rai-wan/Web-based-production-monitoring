@@ -26,7 +26,7 @@ class DashboardController extends Controller
     {
         $today = Carbon::today('Asia/Jakarta')->toDateString();
         $total = Tracking::where('status', 'finish')
-            ->whereDate(DB::raw("CONVERT_TZ(created_at, '+00:00', '+07:00')"), $today)
+            ->whereDate(DB::raw("DATE_ADD(created_at, INTERVAL 7 HOUR)"), $today)
             ->count();
         return response()->json(['total' => $total]);
     }
@@ -47,7 +47,7 @@ class DashboardController extends Controller
     {
         $today = Carbon::today('Asia/Jakarta')->toDateString();
         $total = Tracking::where('status', 'reject')
-            ->whereDate(DB::raw("CONVERT_TZ(created_at, '+00:00', '+07:00')"), $today)
+            ->whereDate(DB::raw("DATE_ADD(created_at, INTERVAL 7 HOUR)"), $today)
             ->count();
         return response()->json(['total' => $total]);
     }
@@ -105,8 +105,8 @@ class DashboardController extends Controller
         // 1 query GROUP BY — jauh lebih cepat
         $rows = DB::table('trackings')
             ->where('status', 'finish')
-            ->whereDate(DB::raw("CONVERT_TZ(created_at, '+00:00', '+07:00')"), $today)
-            ->selectRaw("HOUR(CONVERT_TZ(created_at, '+00:00', '+07:00')) as jam, COUNT(*) as total")
+            ->whereDate(DB::raw("DATE_ADD(created_at, INTERVAL 7 HOUR)"), $today)
+            ->selectRaw("HOUR(DATE_ADD(created_at, INTERVAL 7 HOUR)) as jam, COUNT(*) as total")
             ->groupByRaw("jam")
             ->pluck('total', 'jam');
 
@@ -186,10 +186,10 @@ class DashboardController extends Controller
 
         // Semua stats dalam 1 roundtrip
         $outputToday  = Tracking::where('status', 'finish')
-            ->whereDate(DB::raw("CONVERT_TZ(created_at, '+00:00', '+07:00')"), $today)
+            ->whereDate(DB::raw("DATE_ADD(created_at, INTERVAL 7 HOUR)"), $today)
             ->count();
         $rejectToday  = Tracking::where('status', 'reject')
-            ->whereDate(DB::raw("CONVERT_TZ(created_at, '+00:00', '+07:00')"), $today)
+            ->whereDate(DB::raw("DATE_ADD(created_at, INTERVAL 7 HOUR)"), $today)
             ->count();
         $downtimeToday = Downtime::whereDate('tanggal', $today)->sum('durasi');
         $onProgress   = Tracking::where('status', 'process')->count();
@@ -199,6 +199,22 @@ class DashboardController extends Controller
         $target    = $targetMap[$shift] ?? 500;
         $pct       = $target > 0 ? min(100, round(($outputToday / $target) * 100)) : 0;
 
+        // OEE (Overall Equipment Effectiveness) Metrics
+        // 1. Availability = (Operating Time / Planned Production Time) * 100% (480 mins per 8-hour shift)
+        $plannedTime = 480;
+        $operatingTime = max(0, $plannedTime - (int)$downtimeToday);
+        $availability = round(($operatingTime / $plannedTime) * 100, 1);
+
+        // 2. Performance = (Actual Output / Target Output) * 100%
+        $performance = $target > 0 ? min(100.0, round(($outputToday / $target) * 100, 1)) : 0.0;
+
+        // 3. Quality = (Good Units / Total Units Produced) * 100%
+        $totalUnits = $outputToday + $rejectToday;
+        $quality = $totalUnits > 0 ? round(($outputToday / $totalUnits) * 100, 1) : 100.0;
+
+        // 4. OEE Score = (A * P * Q) / 10000
+        $oeeScore = round(($availability * $performance * $quality) / 10000, 1);
+
         return response()->json([
             'output_today'   => $outputToday,
             'reject_today'   => $rejectToday,
@@ -207,6 +223,10 @@ class DashboardController extends Controller
             'shift'          => $shift,
             'target'         => $target,
             'pct'            => $pct,
+            'oee_score'      => $oeeScore,
+            'availability'   => $availability,
+            'performance'    => $performance,
+            'quality'        => $quality,
             'jam_now'        => str_pad($jamNow, 2, '0', STR_PAD_LEFT) . ':' . Carbon::now('Asia/Jakarta')->format('i'),
         ]);
     }

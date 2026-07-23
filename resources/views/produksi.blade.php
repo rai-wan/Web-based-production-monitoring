@@ -126,7 +126,7 @@ function initChart() {
 const TARGET = { Pagi: 500, Siang: 600, Malam: 400 };
 
 function loadStatistik() {
-    const date = document.getElementById('filterDate').value || new Date().toISOString().slice(0, 10);
+    const date = document.getElementById('filterDate').value || getTodayLocalString();
 
     fetch(`/api/laporan/data?start=${date}&end=${date}`)
         .then(r => r.json())
@@ -149,9 +149,9 @@ function loadStatistik() {
         }).catch(() => {});
 
     // Chart 7 hari
-    const end = new Date().toISOString().slice(0, 10);
+    const end = getTodayLocalString();
     const d7  = new Date(); d7.setDate(d7.getDate() - 6);
-    const start = d7.toISOString().slice(0, 10);
+    const start = `${d7.getFullYear()}-${String(d7.getMonth() + 1).padStart(2, '0')}-${String(d7.getDate()).padStart(2, '0')}`;
     fetch(`/api/laporan/data?start=${start}&end=${end}`)
         .then(r => r.json())
         .then(data => {
@@ -169,7 +169,7 @@ function loadTabel() {
     const shift = document.getElementById('filterShift').value;
     loadStatistik();
 
-    let url = '/api/produksi/tabel?date=' + (date || new Date().toISOString().slice(0, 10));
+    let url = '/api/produksi/tabel?date=' + (date || getTodayLocalString());
     if (shift) url += '&shift=' + shift;
 
     fetch(url)
@@ -212,8 +212,16 @@ function loadTabel() {
         }).catch(() => {});
 }
 
+function getTodayLocalString() {
+    const d = new Date();
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
 function resetFilter() {
-    document.getElementById('filterDate').valueAsDate = new Date();
+    document.getElementById('filterDate').value = getTodayLocalString();
     document.getElementById('filterShift').value = '';
     loadTabel();
 }
@@ -222,10 +230,10 @@ function resetFilter() {
 function waitChartReady() {
     if (typeof Chart !== 'undefined') {
         initChart();
-        document.getElementById('filterDate').valueAsDate = new Date();
+        document.getElementById('filterDate').value = getTodayLocalString();
         loadTabel();
         setInterval(() => {
-            if (document.getElementById('filterDate').value === new Date().toISOString().slice(0, 10)) {
+            if (document.getElementById('filterDate').value === getTodayLocalString()) {
                 loadStatistik();
             }
         }, 10000);

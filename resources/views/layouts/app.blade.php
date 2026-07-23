@@ -44,9 +44,6 @@
             <a href="/produksi" class="{{ Request::is('produksi') ? 'active' : '' }}">
                 <i class='bx bx-data'></i> Data Produksi
             </a>
-            <a href="/target" class="{{ Request::is('target') ? 'active' : '' }}">
-                <i class='bx bx-target-lock'></i> Target Produksi
-            </a>
             <a href="/downtime" class="{{ Request::is('downtime') ? 'active' : '' }}">
                 <i class='bx bx-error-alt'></i> Downtime
             </a>
